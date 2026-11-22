@@ -9,14 +9,25 @@ partir del `KafkaAdmin` de spring-kafka) para gestionar tópicos y consultar gru
 - En el proyecto solo deben existir esos 2 tópicos. `POST /topics` existe como herramienta de
   administración (pruebas/demos), no para agregar tópicos al sistema.
 
-## Seguridad
-El API Gateway valida la firma del JWT. Este servicio solo lee el payload (método `extraerClaim`, igual que
-en `OrderController`) y exige que el claim `roles` contenga **`Admin`**. Aplica solo a `/kafka-admin/**`.
+## Seguridad (JWT de Azure Entra ID)
+El servicio valida el token por su cuenta, además del API Gateway (`config/SecurityConfig`):
+- **Firma** con las llaves públicas de Azure (JWKS; se descargan con el primer token, no al arrancar).
+- **Emisor** `https://login.microsoftonline.com/<tenant>/v2.0`, **audiencia** `api://<client-id>` o `<client-id>`
+  y **expiración** (60 s de tolerancia).
+- `scp` → `SCOPE_xxx`, `roles` → `ROLE_xxx`. Cualquier ruta no listada está denegada.
+- **401**: sin token o token inválido (firma, emisor, audiencia, expirado). **403**: token válido sin el scope.
+
+| Método | Ruta | Scope |
+|---|---|---|
+| * | `/kafka-admin/**` | `kafka.admin` |
+
+Después, `AdminRoleInterceptor` (sin cambios) exige que el claim `roles` contenga **`Admin`**:
 
 | Caso | Respuesta |
 |---|---|
-| Falta el header `Authorization`, o no es `Bearer <jwt>` legible | **401** |
-| Token legible, pero `roles` no existe, no es una lista o no contiene `Admin` | **403** |
+| Sin token, o token inválido (firma, emisor, audiencia, expirado) | **401** (SecurityConfig) |
+| Token válido sin scope `kafka.admin` | **403** (SecurityConfig) |
+| Token válido con scope, pero `roles` no existe, no es una lista o no contiene `Admin` | **403** (interceptor) |
 
 En Postman: pestaña **Authorization → Bearer Token** con un token de Entra ID de un usuario con rol Admin.
 
@@ -108,6 +119,8 @@ Todas las respuestas de error tienen este formato:
 ## Variables de entorno
 | Variable | Por defecto | Descripción |
 |---|---|---|
+| `AZURE_TENANT_ID` | tenant del proyecto | Tenant de Entra ID (emisor y JWKS) |
+| `AZURE_CLIENT_ID` | client ID de la API | Audiencia válida del token |
 | `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` | Brokers (ej. `host:9092,host:9093,host:9094`) |
 | `KAFKA_ADMIN_TIMEOUT_MS` | `5000` | Espera máxima a Kafka antes de responder 503 |
 | `SPRING_PROFILES_ACTIVE` | — | `prod` en el servidor |
