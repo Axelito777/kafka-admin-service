@@ -194,6 +194,8 @@ class KafkaAdminServiceTest {
                 .hasMessageContaining("no se puede eliminar");
         assertThatThrownBy(() -> service.eliminarTopico("user-events"))
                 .isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> service.eliminarTopico("order-events"))
+                .isInstanceOf(ConflictException.class);
 
         verify(adminClient, never()).deleteTopics(anyCollection());
     }

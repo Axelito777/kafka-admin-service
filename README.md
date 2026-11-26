@@ -5,7 +5,7 @@ partir del `KafkaAdmin` de spring-kafka) para gestionar tópicos y consultar gru
 
 - No crea tópicos al arrancar (`autoCreate=false`, sin beans `NewTopic`). Los tópicos oficiales los crea
   `kafka-infra/create-topics.sh`.
-- `payment-attempts` y `user-events` están **protegidos**: no se pueden borrar (409).
+- `payment-attempts`, `user-events` y `order-events` están **protegidos**: no se pueden borrar (409).
 - En el proyecto solo deben existir esos 2 tópicos. `POST /topics` existe como herramienta de
   administración (pruebas/demos), no para agregar tópicos al sistema.
 
@@ -72,7 +72,7 @@ Respuesta de ejemplo:
 - `configs`: solo las que **no** son el valor por defecto de Kafka (para que se lea fácil).
 
 ### DELETE /topics/{name}
-Sin body. Para `payment-attempts` o `user-events` responde **409**:
+Sin body. Para `payment-attempts`, `user-events` u `order-events` responde **409**:
 `"El tópico 'payment-attempts' es parte de Pedidos360 y no se puede eliminar. ..."`.
 
 ### PUT /topics/{name}/config
